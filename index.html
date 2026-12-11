@@ -498,7 +498,8 @@ async function gunPhase(p){
  const canShoot=p.gun&&!banned(p.gun.card.type);
  if(p.ai){
   await sleep(G.speed);
-  if(canShoot)await shoot(p);
+  p.gt=(p.gt||0)+1;
+  if(canShoot&&(!G.tut||p.gt>=3))await shoot(p);
   else if(!p.gun&&loadable(p).length){
    const c=loadable(p).sort((a,b)=>VALUE[b.type]-VALUE[a.type])[0];
    load(p,c,worst(p.hand.filter(x=>x!==c&&!x.locked),T[c.type].gun));await sleep(1000);
@@ -529,7 +530,7 @@ async function playPhase(p){
   const max=duel()?1:3;
   if(p.ai){
    await sleep(G.speed);
-   const opts=p.hand.filter(c=>canPlay(p,c)&&!(c.type==="fortune"&&p.hand.length>4)&&!(c.type==="tornado"&&targets(p,"tornado").every(q=>q.hand.length<p.hand.length)));
+   const opts=p.hand.filter(c=>canPlay(p,c)&&(!G.tut||["burger","bigmac","fortune","wizard"].includes(c.type))&&!(c.type==="fortune"&&p.hand.length>4)&&!(c.type==="tornado"&&targets(p,"tornado").every(q=>q.hand.length<p.hand.length)));
    if(!opts.length)return;
    const c=opts.sort((a,b)=>VALUE[b.type]-VALUE[a.type])[0];
    await play(p,c);used++;await sleep(G.speed);
