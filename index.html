@@ -592,7 +592,7 @@ async function start(cfg){
  const w=alive()[0];$("#prompt").textContent=`🏆 ${w.name} 獲勝！`;log(`🏆 ${w.name} 是全鎮最後的憨包！`);bang("🏆 YEE-HAW!");
  if(G.online){G.winner=w.i;G.wait=null;if(NET.pt){clearTimeout(NET.pt);NET.pt=0}pubNow();winnerUI(w.i,true);return G}
   if(!window.FAST){const me=!w.ai&&(G.humans===1||w.i===viewer);
-  const o=overlay(`<h1 style="margin:6px">🏆</h1><h2>${me?"你贏了！全鎮最後的憨包就是你！":`${w.name} 獲勝！`}</h2><p>${me?"YEE-HAW！":"其他人都躺平啦～"}</p><p><button class="red again">🔄 再來一局</button> <button class="alt look">看看戰場</button></p>`);
+  const o=overlay(`<h1 style="margin:6px">🏆</h1>${!me&&G.humans===1?`<h2 style="color:var(--red);margin:4px">😵 你輸了</h2>`:""}<h2>${me?"你贏了！全鎮最後的憨包就是你！":`${w.name} 獲勝！`}</h2><p>${me?"YEE-HAW！":"其他人都躺平啦～"}</p><p><button class="red again">🔄 再來一局</button> <button class="alt look">看看戰場</button></p>`);
   o.querySelector(".again").onclick=()=>location.reload();o.querySelector(".look").onclick=()=>o.remove()}
  return G;
 }
@@ -947,7 +947,7 @@ function playEv(e){
 function winnerUI(wi,isHost){
  if(window.FAST)return;
  const w=G.players[wi],mine=wi===viewer;
- const o=overlay(`<h1 style="margin:6px">🏆</h1><h2>${mine?"你贏了！全鎮最後的憨包就是你！":`${escH(w.name)} 獲勝！`}</h2><p>${mine?"YEE-HAW！":"其他人都躺平啦～"}</p>
+ const o=overlay(`<h1 style="margin:6px">🏆</h1>${!mine&&viewer!==null?`<h2 style="color:var(--red);margin:4px">😵 你輸了</h2>`:""}<h2>${mine?"你贏了！全鎮最後的憨包就是你！":`${escH(w.name)} 獲勝！`}</h2><p>${mine?"YEE-HAW！":"其他人都躺平啦～"}</p>
  <p>${isHost?'<button class="red again">🔄 回到房間再來一局</button>':'<span class="tag">等待房主回到房間…</span>'} <button class="alt look">看看戰場</button></p>`);
  o.querySelector(".look").onclick=()=>o.remove();
  const ag=o.querySelector(".again");if(ag)ag.onclick=()=>{o.remove();backToLobby()};
