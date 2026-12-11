@@ -199,7 +199,7 @@ main{padding-top:calc(var(--st) + 22px);padding-bottom:calc(env(safe-area-inset-
   <div class="row"><button class="red" id="mkroom">🏠 建立房間</button></div>
   <div class="row"><input id="roomcode" maxlength="6" size="8" placeholder="房號" autocapitalize="characters"> <button id="joinroom">🚪 加入房間</button></div>
   <div id="homemsg"></div>
-  <div class="row"><button class="alt" id="solo">🎮 單機練習（本機／AI）</button></div>
+  <div class="row"><button class="alt" id="solo">🎮 單機練習（本機／電腦）</button></div>
 </div>
 <div id="lobby" class="panel screen" hidden>
   <h2>房號 <span id="rcode"></span></h2>
@@ -215,7 +215,7 @@ main{padding-top:calc(var(--st) + 22px);padding-bottom:calc(env(safe-area-inset-
   <p><button class="red" id="go">🔫 開打！</button> <button class="alt" id="soloBack">← 返回</button></p>
 </div>
 <div id="coach" hidden></div>
-<div id="autobar" hidden>🤖 你已被 AI 託管中 <button id="backBtn">取回控制</button></div>
+<div id="autobar" hidden>🤖 你已被電腦託管中 <button id="backBtn">取回控制</button></div>
 <div id="game" hidden>
   <div class="players" id="players"></div>
   <div class="panel" id="status" style="margin-top:10px">
@@ -388,7 +388,7 @@ function canPlay(p,c){
 }
 async function choosePlayer(p,list,title){
  if(p.ai)return juicy(list);
- const r=await Pk(p,title,list.map(q=>({label:`${q.ai?"🤖":"🤠"} ${q.name}（手牌 ${q.hand.length}${q.gun?"・有槍":""}）`,value:q})));
+ const r=await Pk(p,title,list.map(q=>({label:`${q.ai?"🤖":"🤠"} ${q.name}（手牌 ${q.hand.length}${q.gun?(q.gun.card.type==="pistol"?"・有槍":"・有"+nm(q.gun.card)):""}）`,value:q})));
  return r&&r[0];
 }
 const allTypes=(skip=[])=>Object.keys(T).filter(k=>!skip.includes(k)).map(k=>({card:{id:"t_"+k,type:k,locked:false},value:k}));
@@ -705,7 +705,7 @@ function tutPages(canPlay){return [
   <li><b>看八卦</b>：中間框框會記錄剛剛發生的每件事，最新的在最上面。</li>
   <li><b>線上對戰</b>：不是你的回合時，畫面會寫「等待某某」，耐心等一下就好。</li></ul>`},
  {t:"🎮 來打一局練習吧！",h:`<div class="big">🤠 vs 🤖 🤖</div>
-  <p>練習局會給你固定的起手牌，旁邊有「教練」提示你每一步該做什麼。對手是 2 個 AI，輸了也沒關係，隨時可以重來。</p>
+  <p>練習局會給你固定的起手牌，旁邊有「教練」提示你每一步該做什麼。對手是 2 個電腦，輸了也沒關係，隨時可以重來。</p>
   ${canPlay?"":`<p class="warn">練習局只能在首頁開始。離開房間回到首頁後，就能開始練習。</p>`}`}
 ]}
 function showTutorial(){
@@ -726,7 +726,7 @@ function showTutorial(){
 }
 function startTutorial(){
  uid=0;
- start({seats:[{name:"玩家1",ai:false},{name:"牛仔阿呆",ai:true},{name:"牛仔憨憨",ai:true}],first:0,speed:1500,chain:true,duel:false,tut:true,
+ start({seats:[{name:"玩家1",ai:false},{name:"傻傻",ai:true},{name:"憨憨",ai:true}],first:0,speed:1500,chain:true,duel:false,tut:true,
   rig(deck){const N=3,want=["burger","pistol","pistol","dodge","thief"];const tg=new Set(want.map((_,k)=>deck.length-1-k*N));
    want.forEach((t,k)=>{const pos=deck.length-1-k*N;const j=deck.findIndex((c,x)=>c.type===t&&!tg.has(x));if(j<0)return;[deck[j],deck[pos]]=[deck[pos],deck[j]]})}});
 }
@@ -739,7 +739,7 @@ function coachSay(key,html){
 }
 function coachStart(){
  COACH.seen={};clearInterval(COACH.iv);COACH.iv=setInterval(coachTick,500);
- setTimeout(()=>coachSay("hello","歡迎來到練習局！下面是你的 5 張手牌（<b>長按</b>可看大圖）。目標：把 2 個 AI 都打出局。輪到你時，照提示做就行。"),1200);
+ setTimeout(()=>coachSay("hello","歡迎來到練習局！下面是你的 5 張手牌（<b>長按</b>可看大圖）。目標：把 2 個電腦都打出局。輪到你時，照提示做就行。"),1200);
 }
 function coachTick(){
  if(!G||!G.tut||$("#game").hidden){clearInterval(COACH.iv);$("#coach").hidden=true;return}
@@ -752,12 +752,12 @@ function coachTick(){
  if(ov.includes("瞄準誰")){coachSay("aim","選一個你要<b>射擊</b>的對手。");return}
  if(ov.includes("要用在誰身上")){coachSay("tgt","選一個<b>目標</b>，這張牌的效果會用在他身上。");return}
  if(document.querySelector(".overlay"))return;
- if(!me.alive){coachSay("dead","你出局了！沒關係，可以看 AI 打完，或按右上角「離開」再練一次。");return}
+ if(!me.alive){coachSay("dead","你出局了！沒關係，可以看電腦打完，或按右上角「離開」再練一次。");return}
  if(G.cur===me){
   if(phase===2&&handClick)coachSay("play","<b>② 出牌階段</b>：把「<b>漢堡</b>」拖到中間大框框，就能多抽 2 張。出完（最多 3 張）或不想出，就按「結束出牌」。");
   else if(phase===3&&!me.gun)coachSay("load","<b>③ 裝子彈</b>：按「裝子彈」，選一把槍＋一張子彈牌。槍要<b>下個回合</b>才能開。");
   else if(phase===3&&me.gun)coachSay("shoot","<b>你的槍裝好了！</b>按「開槍」選目標。對方沒閃躲掉就出局。想等等再開也可以按「什麼都不做」。");
- }else if(G.cur&&phase>0)coachSay("wait","現在是 AI 的回合，看看中間的「八卦」框就知道他做了什麼。");
+ }else if(G.cur&&phase>0)coachSay("wait","現在是電腦的回合，看看中間的「八卦」框就知道他做了什麼。");
 }
 setTimeout(()=>{$("#tutBtn").onclick=showTutorial;if(!LS.get("dg_tut"))$("#tutBtn").classList.add("pulse")},0);
 
@@ -765,7 +765,7 @@ setTimeout(()=>{$("#tutBtn").onclick=showTutorial;if(!LS.get("dg_tut"))$("#tutBt
 const NAMES=["玩家1","玩家2","玩家3","玩家4","玩家5"];
 function seats(){
  const n=+$("#num").value;
- $("#seats").innerHTML=NAMES.slice(0,n).map((x,i)=>`<label>${i+1}. <input value="${x}" maxlength="8" size="8" class="nm"> <select class="ty"><option value="0" ${i?"":"selected"}>真人</option><option value="1" ${i?"selected":""}>AI</option></select></label>`).join("<br>");
+ $("#seats").innerHTML=NAMES.slice(0,n).map((x,i)=>`<label>${i+1}. <input value="${x}" maxlength="8" size="8" class="nm"> <select class="ty"><option value="0" ${i?"":"selected"}>真人</option><option value="1" ${i?"selected":""}>電腦</option></select></label>`).join("<br>");
  $("#first").innerHTML='<option value="-1">隨機</option>'+NAMES.slice(0,n).map((x,i)=>`<option value="${i}">玩家 ${i+1}</option>`).join("");
 }
 $("#num").onchange=seats;seats();
@@ -830,7 +830,7 @@ function remoteAsk(p,kind,payload,wait,fb,dec,timeout=120000){
   const pd={id,fb,dec,finish(v,auto){
    if(done)return;done=true;clearTimeout(tm);if(NET.pend[p.uid]===pd)delete NET.pend[p.uid];
    FB.remove(rr("req/"+p.uid));
-   if(auto&&!p.auto){p.auto=true;p.autoWhy=p.autoWhy||"afk";p.ai=true;log(`💤 ${p.name} 沒有回應，改由 AI 暫代`)}
+   if(auto&&!p.auto){p.auto=true;p.autoWhy=p.autoWhy||"afk";p.ai=true;log(`💤 ${p.name} 沒有回應，改由電腦暫代`)}
    setWait(null);$("#prompt").textContent=G&&G.cur?`輪到 ${G.cur.name}`:"";res(v)}};
   NET.pend[p.uid]=pd;
   setWait(p,wait);$("#prompt").textContent=`⏳ 等待 ${p.name} ${wait||PH[phase]||"操作"}…`;
@@ -865,7 +865,7 @@ function netTick(){
   const on=!!lobby.online[p.uid];
   if(!on){if(!p.off){p.off=true;ch=true}if(!p.offSince)p.offSince=now;
    if(now-p.offSince>10000){
-    if(!p.auto&&p.alive){p.auto=true;p.autoWhy="off";p.ai=true;log(`📴 ${p.name} 斷線了，由 AI 暫代`);ch=true}
+    if(!p.auto&&p.alive){p.auto=true;p.autoWhy="off";p.ai=true;log(`📴 ${p.name} 斷線了，由電腦暫代`);ch=true}
     const pd=NET.pend[p.uid];if(pd)pd.finish(pd.fb,true)}}
   else{if(p.off){p.off=false;ch=true}p.offSince=0;
    if(p.auto&&p.autoWhy==="off"){p.auto=false;p.ai=false;p.autoWhy=null;log(`🔙 ${p.name} 回來了`);ch=true}}}
@@ -890,7 +890,7 @@ function clientPrompt(){
  const p=cli.pub,w=p.wait;let t;
  if(p.winner!=null)t=`🏆 ${G.players[p.winner].name} 獲勝！`;
  else if(w&&G.players[w.i])t=w.i===viewer?"⏳ 處理中…":`⏳ 等待 ${G.players[w.i].name} ${w.what}…`;
- else if(G.cur)t=`輪到 ${G.cur.name}${G.cur.ai?"（AI）":""}`;
+ else if(G.cur)t=`輪到 ${G.cur.name}${G.cur.ai?"（電腦）":""}`;
  else t="🃏 發牌中……";
  $("#prompt").textContent=t;
 }
@@ -1063,22 +1063,26 @@ function renderLobby(){
  for(let k=0;k<5;k++){const s=lobby.seats[k];
   if(!s){html+=`<div class="seat empty"><b>${k+1}</b><span class="nm">（空位）</span></div>`;continue}
   const isHost=s.uid&&s.uid===lobby.meta.host,isMe=s.uid===me.uid,on=s.ai||lobby.online[s.uid];
-  html+=`<div class="seat"><b>${k+1}</b><span class="nm">${s.ai?"🤖":"🤠"} ${escH(s.name)}</span>${isHost?'<span class="tag">房主</span>':""}${isMe?'<span class="tag">我</span>':""}${s.ai?'<span class="tag">AI</span>':on?'<span class="tag ok">🟢在線</span>':'<span class="tag off">⚪離線</span>'}${room.host&&!isMe?`<button class="x alt" data-k="${k}">✖</button>`:""}</div>`}
+  html+=`<div class="seat"><b>${k+1}</b><span class="nm">${s.ai?"🤖":"🤠"} ${escH(s.name)}</span>${isHost?'<span class="tag">房主</span>':""}${isMe?'<span class="tag">我</span>':""}${s.ai?'<span class="tag">電腦</span>':on?'<span class="tag ok">🟢在線</span>':'<span class="tag off">⚪離線</span>'}${room.host&&!isMe?`<button class="x alt" data-k="${k}">✖</button>`:""}</div>`}
  $("#lseats").innerHTML=html;
  const n=vals.length;
  $("#lactions").innerHTML=room.host
-  ?`<button class="alt" id="addai" ${n>=5?"disabled":""}>🤖 加入 AI 補位</button> <button class="red" id="startgame" ${n<2?"disabled":""}>🔫 開打！（${n}/5）</button>`
+  ?`<button class="alt" id="addai" ${n>=5?"disabled":""}>🤖 新增電腦</button> <button class="red" id="startgame" ${n<2?"disabled":""}>🔫 開打！（${n}/5）</button>`
   :`<span class="tag">⏳ 等待房主開打…（${n}/5）</span>`;
- $("#lmsg").textContent=room.host?(n<2?"至少要 2 位玩家（真人或 AI）才能開打":"人齊了就按「開打」，不足 5 人可以加 AI 補位"):"";
+ $("#lmsg").textContent=room.host?(n<2?"至少要 2 位玩家（真人或電腦）才能開打":"人齊了就按「開打」，不足 5 人可以按「新增電腦」補位"):"";
  document.querySelectorAll("#lseats .x").forEach(b=>b.onclick=()=>FB.remove(rr("seats/"+b.dataset.k)));
- const a=$("#addai");if(a)a.onclick=async()=>{const AI=["阿呆","憨憨","笨笨","呆呆","傻傻"];const used=vals.filter(s=>s.ai).length;
-  for(let k=0;k<5;k++){const r=await FB.runTransaction(rr("seats/"+k),cur=>cur?undefined:{ai:1,name:AI[used%5]+"(AI)"});if(r.committed)break}};
+ const a=$("#addai");if(a)a.onclick=async()=>{
+  const POOL=["傻傻","憨憨","笨笨","呆呆"];
+  const taken=new Set(vals.filter(s=>s.ai).map(s=>s.name));
+  const left=POOL.filter(n=>!taken.has(n));
+  const name=left.length?left[rnd(left.length)]:"電腦"+(vals.length+1);
+  for(let k=0;k<5;k++){const r=await FB.runTransaction(rr("seats/"+k),cur=>cur?undefined:{ai:1,name});if(r.committed)break}};
  const g=$("#startgame");if(g)g.onclick=hostStart;
 }
 async function hostStart(){
  const list=Object.keys(lobby.seats).sort().map(k=>lobby.seats[k]).filter(Boolean);
  if(list.length<2)return;
- const seats=list.map((s,i)=>s.ai?{name:esc(s.name||"").slice(0,10)||"AI"+(i+1),ai:true}:{name:esc(s.name||"").slice(0,8)||"玩家"+(i+1),ai:false,uid:s.uid,remote:s.uid!==me.uid});
+ const seats=list.map((s,i)=>s.ai?{name:esc(s.name||"").slice(0,10)||"電腦"+(i+1),ai:true}:{name:esc(s.name||"").slice(0,8)||"玩家"+(i+1),ai:false,uid:s.uid,remote:s.uid!==me.uid});
  NET.host=true;NET.ev=0;NET.hj={};NET.pend={};NET.backT={};
  await FB.update(rr(""),{pub:null,hands:null,req:null,resp:null,ev:null});
  await FB.update(rr("meta"),{state:"playing"});
