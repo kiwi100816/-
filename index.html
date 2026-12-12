@@ -57,7 +57,7 @@ button.red{background:var(--red);color:#fff}
 .card.sel{background:#ffe27a;translate:0 -8px;border-color:var(--red)}
 .card em{position:absolute;top:-8px;right:-6px;background:var(--red);color:#fff;font-style:normal;font-size:11px;border-radius:7px;padding:0 5px}
 #log{height:170px;overflow:auto;font-size:13px;line-height:1.6}
-.overlay{position:fixed;inset:0;background:#1a0d05cc;display:flex;align-items:center;justify-content:center;padding:12px;z-index:5}
+.overlay{position:fixed;inset:0;background:#1a0d05cc;display:flex;align-items:center;justify-content:center;padding:12px;z-index:200}
 .overlay>.panel{max-width:640px;width:100%;max-height:92vh;overflow:auto;text-align:center}
 .overlay.solid{background:#3a2010}
 .coin{width:130px;height:130px;margin:14px auto;border-radius:50%;background:radial-gradient(#ffe680,#c98f14);border:6px double var(--ink);font-size:64px;font-weight:900;color:var(--ink);display:flex;align-items:center;justify-content:center}
@@ -73,6 +73,7 @@ label{display:inline-block;margin:5px}
 #discpile{background:#fff6dc}
 .flyer{position:fixed;left:0;top:0;width:46px;height:64px;border:3px solid var(--ink);border-radius:8px;background:repeating-linear-gradient(45deg,#b8331f 0 6px,#8f2515 6px 12px);z-index:20;pointer-events:none;box-shadow:2px 3px 0 #0006;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:bold;text-align:center;line-height:1.1;overflow:hidden}
 .flyer.face{background:#fff6dc}
+.flyer.emoji{background:none;border:0;box-shadow:none;overflow:visible;font-size:46px;line-height:64px;filter:drop-shadow(2px 3px 2px #0007)}
 .card{padding:0;min-height:0;background:none;overflow:visible}.card img{width:100%;display:block;border-radius:8px;pointer-events:none}.card.sel{translate:0 -6px;border-color:var(--red);box-shadow:0 0 0 4px var(--red),3px 4px 0 #0005}button.alt.sel{border-color:var(--red);box-shadow:0 0 0 3px var(--red),2px 3px 0 var(--ink)}
 .overlay .cards.cardgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.overlay .cards.cardgrid .card{width:100%}
 .overlay .foot{position:sticky;bottom:-10px;background:var(--paper);padding:8px 0 2px;margin:6px 0 0;border-top:2px dashed var(--ink)}
@@ -169,7 +170,6 @@ main .panel{margin-bottom:0;box-shadow:3px 3px 0 #0006}
 .foot2{text-align:center;flex:none;padding-top:4px}
 #coach{position:fixed;top:44px;left:50%;translate:-50% 0;z-index:95;width:min(94vw,440px);background:#fff7cf;border:3px solid var(--ink);border-radius:12px;padding:8px 10px;font-size:14px;line-height:1.45;box-shadow:3px 4px 0 #0007;text-align:left}
 #coach button{padding:1px 10px;font-size:12px;margin-top:4px}
-button.pulse{animation:pulse 1.1s infinite alternate}@keyframes pulse{to{transform:scale(1.06);box-shadow:0 0 0 5px #e8b32a88,2px 3px 0 var(--ink)}}
 
 /* 整體往下縮一點（避開瀏海／狀態列，也讓上方不貼邊） */
 main{padding-top:calc(var(--st) + 16px)}
@@ -187,11 +187,22 @@ main{padding-top:calc(var(--st) + 22px);padding-bottom:calc(env(safe-area-inset-
 .cardpick{max-width:min(520px,100%,calc(84dvh - 86px - var(--st)))!important}
 #coach,#autobar{top:calc(var(--st) + 66px)}
 #preview{padding-top:var(--st)}
+
+.coachin{background:#fff7cf;border:2px dashed var(--ink);border-radius:9px;padding:6px 8px;margin-bottom:8px;font-size:14px;line-height:1.45;text-align:left}
+
+#topbar{gap:4px!important}
+#topbar button{white-space:nowrap;padding:3px 6px;font-size:12px;margin:0}
+#topbar h1{white-space:nowrap;font-size:17px;margin:0;flex:1 1 auto;min-width:0}
+
+/* 選牌視窗：卡牌可以上下重疊，但每張牌的外框要完整包住整張牌 */
+.overlay .cards.cardgrid{grid-auto-rows:auto;align-content:start;padding-bottom:30%}
+.overlay .cards.cardgrid .card{height:auto;aspect-ratio:300/491;margin-bottom:-90%}
+.overlay .cards.cardgrid .card img{height:100%;object-fit:cover}
 </style>
 </head>
 <body>
 <main>
-<div id="topbar"><h1>憨包槍手<small>Dumb-Dumb Gunners ・ 全鎮最笨的決鬥</small></h1><span id="conn" class="tag" hidden></span> <button id="tutBtn" class="alt">🎓 新手教學</button> <button id="helpFab" class="alt">📖 說明</button><button id="restartBtn" class="alt" hidden>🚪 離開</button></div>
+<div id="topbar"><h1>憨包槍手<small>Dumb-Dumb Gunners ・ 全鎮最笨的決鬥</small></h1><span id="conn" class="tag" hidden></span> <button id="sndBtn" class="alt" title="音效／音樂">🔊</button> <button id="tutBtn" class="alt">🎓 新手教學</button> <button id="helpFab" class="alt">📖 說明</button><button id="restartBtn" class="alt" hidden>🚪 離開</button></div>
 <div id="home" class="panel screen">
   <h2>🤠 歡迎來到全鎮最笨的決鬥場</h2>
   <div id="cfgwarn" class="warn" hidden>⚠️ 尚未設定 Firebase：請打開 HTML 原始碼，在最上方的 <b>FIREBASE_CONFIG</b> 填入你的專案設定。線上功能暫時無法使用，但仍可玩「單機練習」。</div>
@@ -286,9 +297,10 @@ const handEl=p=>viewer===p.i?$("#hand"):panelEl(p);
 function fly(from,to,o={}){
  if(window.FAST||!from||!to)return;
  if(NET.host)emitFly(from,to,o);
+ flySfx(from,to,o);
  const a=from.getBoundingClientRect(),b=to.getBoundingClientRect();
  if(!a.width||!b.width)return;
- const d=document.createElement("div");d.className="flyer"+(o.face?" face":"");if(o.face){if(o.img)d.innerHTML=`<img src="${o.img}">`;else d.textContent=o.label||""}
+ const d=document.createElement("div");d.className="flyer"+(o.emoji?" emoji":o.face?" face":"");if(o.emoji)d.textContent=o.emoji;else if(o.face){if(o.img)d.innerHTML=`<img src="${o.img}">`;else d.textContent=o.label||""}
  document.body.append(d);
  const x1=a.left+a.width/2-23,y1=a.top+a.height/2-32,x2=b.left+b.width/2-23+(Math.random()*30-15),y2=b.top+b.height/2-32+(Math.random()*20-10);
  const an=d.animate([{transform:`translate(${x1}px,${y1}px) rotate(0deg) scale(.8)`,opacity:0},{opacity:1,offset:.15},{transform:`translate(${x2}px,${y2}px) rotate(${Math.random()*40-20}deg) scale(1)`,opacity:1}],{duration:650,delay:o.delay||0,easing:"cubic-bezier(.2,.8,.3,1)",fill:"both"});
@@ -342,7 +354,7 @@ function pick(title,items,{n=1,cancel=true,ok="確定"}={}){return new Promise(r
  foot.className="foot";pn.classList.add("pickpanel");if(items.some(it=>it.card)){box.classList.add("cardgrid");pn.classList.add("cardpick")}foot.append(okb);
  if(cancel){const c=document.createElement("button");c.textContent="取消";c.className="alt";c.style.marginLeft="10px";c.onclick=()=>done(null);foot.append(c)}
 })}
-const notice=(title,html="")=>new Promise(res=>{const o=overlay(`<h3>${title}</h3>${html}<p><button>知道了</button></p>`);o.querySelector("p button").onclick=()=>{o.remove();res()}});
+const notice=(title,html="")=>new Promise(res=>{sfx("pop");const o=overlay(`<h3>${title}</h3>${html}<p><button>知道了</button></p>`);o.querySelector("p button").onclick=()=>{o.remove();res()}});
 /* 本地多人：換手遮罩 */
 async function seeAs(p){
  if(p.ai||(G&&G.online))return;
@@ -351,8 +363,8 @@ async function seeAs(p){
 }
 async function coinAnim(why,heads){
  const o=overlay(`<h3>${why}</h3><div class="coin spin">正</div><h2>叮～～</h2>`);
- const c=o.querySelector(".coin");let f=0;const iv=setInterval(()=>{f^=1;c.textContent=f?"反":"正"},110);
- await sleep(900);clearInterval(iv);c.classList.remove("spin");c.textContent=heads?"正":"反";
+ const c=o.querySelector(".coin");let f=0;const iv=setInterval(()=>{f^=1;c.textContent=f?"反":"正";sfx("tick")},110);
+ await sleep(900);clearInterval(iv);c.classList.remove("spin");c.textContent=heads?"正":"反";sfx(heads?"heads":"tails");
  o.querySelector("h2").textContent=heads?"正面！":"反面！";await sleep(900);o.remove();
 }
 async function coin(why){
@@ -361,7 +373,7 @@ async function coin(why){
  await coinAnim(why,heads);
  log(`🪙 ${why} → ${heads?"正面":"反面"}`);return heads;
 }
-function showBang(t){const d=document.createElement("div");d.className="bang";d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),900)}
+function showBang(t){bangSfx(t);const d=document.createElement("div");d.className="bang";d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),900)}
 function bang(t,only){emit({t:"bang",text:t,to:only?only.i:null});if(!only||!G||!G.online||only.i===viewer)showBang(t)}
 
 /* ---------- AI ---------- */
@@ -406,6 +418,7 @@ async function play(p,card){
  }
  take(p,card);
  log(`🃏 ${p.name} 打出【${T[k].n}】${t?` → ${t.name}`:""}`);
+ fx("c_"+k);
  if(k!=="jail"&&k!=="law")dump(card);else if(k==="law")fly(handEl(p),$("#discpile"),{face:true,img:T.law.img});
  render();await sleep(k==="jail"?300:1100);
  if(k==="burger"||k==="bigmac"){const n=draw(p,k==="burger"?2:3);log(`${p.name} 大口吞下，抽了 ${n} 張`);await sleep(n*140+900)}
@@ -484,15 +497,16 @@ async function shoot(p){
  else{const t=await choosePlayer(p,others(p),"瞄準誰？");if(!t)return false;list=[t]}
  p.gun=null;dump(g.card,...g.ammo);await sleep(1000);
  for(const t of list){
-  fly(panelEl(p),panelEl(t),{face:true,label:"💥"});await sleep(750);
+  fly(panelEl(p),panelEl(t),{emoji:"💥"});await sleep(750);
   bang(g.card.type==="gatling"?"噠噠噠噠！":"砰！！");{emit({t:"hit",i:t.i});const e=panelEl(t);if(e)e.classList.add("hit")}log(`🔫 ${p.name} 用${nm(g.card)}射向 ${t.name}`);render();await sleep(1400);
-  if(await defend(t))log(`😮‍💨 ${t.name} 躲過了！`);else{eliminate(t);bang("啊嘶～💀")}
+  if(await defend(t)){fx("dodge");log(`😮‍💨 ${t.name} 躲過了！`)}else{eliminate(t);bang("啊嘶～💀")}
   render();await sleep(1000);
  }
  return true;
 }
 const loadable=p=>p.hand.filter(c=>T[c.type].gun&&usable(c)&&p.hand.filter(x=>x!==c&&!x.locked).length>=T[c.type].gun);
 function load(p,card,ammo){
+ fx("load");
  take(p,card);ammo.forEach(c=>take(p,c));for(let i=0;i<=ammo.length;i++)fly(handEl(p),panelEl(p),{delay:i*120});p.gun={card,ammo};log(`🧨 ${p.name} 在面前擺好【${nm(card)}】＋${ammo.length} 張子彈`);render()}
 async function gunPhase(p){
  const canShoot=p.gun&&!banned(p.gun.card.type);
@@ -570,6 +584,11 @@ async function turn(p){
  if(p.ai)await sleep(G.speed*.6);
  /* 本回合撈回的牌維持鎖定，到自己下回合開始才解鎖 */
 }
+function restartSolo(cfg){
+ document.querySelectorAll(".overlay,.flyer,.bang").forEach(x=>x.remove());
+ $("#log").innerHTML="";$("#actions").innerHTML="";$("#coach").hidden=true;handClick=null;
+ start(cfg);
+}
 async function start(cfg){
  const deck=[];for(const k in T)for(let i=0;i<T[k].c;i++)deck.push({id:++uid,type:k,locked:false});
  G={players:cfg.seats.map((s,i)=>({i,name:s.name,ai:s.ai,bot:s.ai,uid:s.uid||null,remote:!!s.remote,alive:true,hand:[],gun:null,jail:null,skip:0})),deck:shuffle(deck),discard:[],law:null,cur:null,
@@ -591,9 +610,9 @@ async function start(cfg){
  phase=0;G.cur=null;render();
  const w=alive()[0];$("#prompt").textContent=`🏆 ${w.name} 獲勝！`;log(`🏆 ${w.name} 是全鎮最後的憨包！`);bang("🏆 YEE-HAW!");
  if(G.online){G.winner=w.i;G.wait=null;if(NET.pt){clearTimeout(NET.pt);NET.pt=0}pubNow();winnerUI(w.i,true);return G}
-  if(!window.FAST){const me=!w.ai&&(G.humans===1||w.i===viewer);
+  if(!window.FAST){const me=!w.ai&&(G.humans===1||w.i===viewer);sfx(G.humans===1&&!me?"lose":"win");
   const o=overlay(`<h1 style="margin:6px">🏆</h1>${!me&&G.humans===1?`<h2 style="color:var(--red);margin:4px">😵 你輸了</h2>`:""}<h2>${me?"你贏了！全鎮最後的憨包就是你！":`${w.name} 獲勝！`}</h2><p>${me?"YEE-HAW！":"其他人都躺平啦～"}</p><p><button class="red again">🔄 再來一局</button> <button class="alt look">看看戰場</button></p>`);
-  o.querySelector(".again").onclick=()=>location.reload();o.querySelector(".look").onclick=()=>o.remove()}
+  o.querySelector(".again").onclick=()=>{o.remove();restartSolo(cfg)};o.querySelector(".look").onclick=()=>o.remove()}
  return G;
 }
 
@@ -624,6 +643,8 @@ async function start(cfg){
  document.addEventListener("pointermove",e=>{
   if(drag){moveGhost(e);return}
   if(!held)return;
+  if(shown&&phase===2&&handClick&&held&&held.closest("#hand")&&e.clientY<hand().getBoundingClientRect().top-12){   // 預覽中不放手，直接往上拖出手牌區 → 改成拖曳出牌
+   pressed=held;if(prev){prev.remove();prev=null}shown=false;startDrag();moveGhost(e);return}
   if(!shown&&canDrag()&&Math.hypot(e.clientX-sx,e.clientY-sy)>10){startDrag();moveGhost(e);return}
   const c=cardAt(e.clientX,e.clientY);if(c&&c!==held&&c.querySelector("img"))setHeld(c)},true);
  for(const ev of["pointerup","pointercancel"])document.addEventListener(ev,hide,true);
@@ -734,6 +755,7 @@ function startTutorial(){
 const COACH={seen:{},iv:0,t:0};
 function coachSay(key,html){
  if(COACH.seen[key])return;COACH.seen[key]=1;
+ {const ov=[...document.querySelectorAll(".overlay")].pop();if(ov){const d=document.createElement("div");d.className="coachin";d.innerHTML=`🎓 ${html}`;ov.firstElementChild.prepend(d);$("#coach").hidden=true;return}}
  const c=$("#coach");c.innerHTML=`<span>🎓 ${html}</span> <button class="alt">知道了</button>`;c.hidden=false;{const r=$("#status").getBoundingClientRect();c.style.top=(r.top+6)+"px"}
  c.querySelector("button").onclick=()=>{c.hidden=true};clearTimeout(COACH.t);COACH.t=setTimeout(()=>{c.hidden=true},25000);
 }
@@ -759,7 +781,183 @@ function coachTick(){
   else if(phase===3&&me.gun)coachSay("shoot","<b>你的槍裝好了！</b>按「開槍」選目標。對方沒閃躲掉就出局。想等等再開也可以按「什麼都不做」。");
  }else if(G.cur&&phase>0)coachSay("wait","現在是電腦的回合，看看中間的「八卦」框就知道他做了什麼。");
 }
-setTimeout(()=>{$("#tutBtn").onclick=showTutorial;if(!LS.get("dg_tut"))$("#tutBtn").classList.add("pulse")},0);
+setTimeout(()=>{$("#tutBtn").onclick=showTutorial},0);
+
+/* ======================================================================
+   🔊 音效與背景音樂（全部用 Web Audio 即時合成，不需要任何音檔）
+   ====================================================================== */
+const SND={ctx:null,mode:2,master:null,sfxBus:null,bgmBus:null,last:{}};   // mode：2 全開／1 只有音效／0 靜音
+function sndInit(){
+ if(SND.ctx){if(SND.ctx.state==="suspended")SND.ctx.resume().catch(()=>{});return SND.ctx}
+ try{
+  const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;
+  const c=SND.ctx=new C();
+  SND.master=c.createGain();SND.master.gain.value=.9;SND.master.connect(c.destination);
+  SND.sfxBus=c.createGain();SND.sfxBus.gain.value=.8;SND.sfxBus.connect(SND.master);
+  SND.bgmBus=c.createGain();SND.bgmBus.gain.value=SND.mode>=2?.5:0;SND.bgmBus.connect(SND.master);
+  SND.menuBus=c.createGain();SND.gameBus=c.createGain();SND.menuBus.connect(SND.bgmBus);SND.gameBus.connect(SND.bgmBus);
+  {const dl=c.createDelay(1),fb=c.createGain(),wet=c.createGain();dl.delayTime.value=.3;fb.gain.value=.33;wet.gain.value=.35;SND.bgmBus.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(wet);wet.connect(SND.master)}
+  const len=c.sampleRate;const buf=c.createBuffer(1,len,c.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;SND.nbuf=buf;
+  bgmStart();
+ }catch(e){SND.ctx=null}
+ return SND.ctx;
+}
+function tone(f,dur,o={}){
+ const c=SND.ctx;if(!c)return;const t=c.currentTime+(o.at||0);
+ const os=c.createOscillator(),g=c.createGain();os.type=o.type||"sine";os.frequency.setValueAtTime(f,t);
+ if(o.slide)os.frequency.exponentialRampToValueAtTime(Math.max(20,f+o.slide),t+dur);
+ const v=o.vol==null?.3:o.vol;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v,t+(o.att||.01));g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+ os.connect(g);let out=g;
+ if(o.lp){const fl=c.createBiquadFilter();fl.type="lowpass";fl.frequency.value=o.lp;g.disconnect();g.connect(fl);out=fl}
+ out.connect(o.bus||SND.sfxBus);os.start(t);os.stop(t+dur+.05);
+}
+function noise(dur,o={}){
+ const c=SND.ctx;if(!c)return;const t=c.currentTime+(o.at||0);
+ const s=c.createBufferSource();s.buffer=SND.nbuf;s.loop=true;
+ const f=c.createBiquadFilter();f.type=o.type||"bandpass";f.frequency.setValueAtTime(o.fc||1500,t);f.Q.value=o.q||1;
+ if(o.slide)f.frequency.exponentialRampToValueAtTime(Math.max(40,(o.fc||1500)+o.slide),t+dur);
+ const g=c.createGain();const v=o.vol==null?.3:o.vol;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v,t+(o.att||.005));g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+ s.connect(f);f.connect(g);g.connect(o.bus||SND.sfxBus);s.start(t,Math.random()*.5);s.stop(t+dur+.05);
+}
+const SFX={
+ click(){tone(1100,.03,{type:"square",vol:.04})},
+ pop(){tone(500,.14,{vol:.25,slide:350});tone(900,.1,{at:.08,vol:.15})},
+ draw(){noise(.09,{type:"highpass",fc:4000,vol:.22});tone(700,.05,{type:"triangle",vol:.08,slide:500})},
+ discard(){noise(.1,{type:"lowpass",fc:1000,vol:.4});tone(150,.1,{type:"triangle",vol:.3,slide:-70})},
+ swish(){noise(.25,{fc:600,slide:2800,q:2,vol:.28})},
+ ding(){tone(880,.4,{vol:.25});tone(1320,.5,{at:.12,vol:.22});tone(1760,.5,{at:.26,vol:.12})},
+ load(){tone(1700,.03,{type:"square",vol:.1});tone(900,.05,{type:"square",vol:.1,at:.1});noise(.06,{fc:3000,vol:.2,at:.1});tone(300,.12,{type:"sawtooth",vol:.12,at:.22,slide:-120,lp:900});noise(.05,{fc:2200,vol:.2,at:.3})},
+ shot(){noise(.5,{type:"lowpass",fc:4000,slide:-3500,vol:.9,att:.002});tone(110,.35,{type:"sine",vol:.9,slide:-70,att:.002});noise(.12,{type:"highpass",fc:5000,vol:.3,att:.002})},
+ gatling(){for(let i=0;i<9;i++){noise(.12,{type:"lowpass",fc:3500,slide:-2500,vol:.55,at:i*.075,att:.002});tone(120,.1,{vol:.5,slide:-60,at:i*.075,att:.002})}},
+ death(){tone(520,.9,{type:"sawtooth",vol:.2,slide:-440,lp:1800,att:.02});tone(260,.9,{type:"square",vol:.1,slide:-200,at:.05,lp:900});noise(.15,{fc:300,type:"lowpass",vol:.4,at:.85})},
+ dodge(){noise(.3,{fc:400,slide:3000,q:3,vol:.3});tone(500,.25,{type:"triangle",vol:.2,slide:700});tone(1200,.18,{at:.22,vol:.15})},
+ tick(){tone(1800,.025,{type:"square",vol:.05})},
+ heads(){tone(1320,.5,{vol:.28});tone(1980,.6,{vol:.18,at:.08});tone(2640,.6,{vol:.1,at:.16})},
+ tails(){tone(240,.4,{type:"triangle",vol:.4,slide:-130});noise(.08,{type:"lowpass",fc:500,vol:.3})},
+ win(){[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,i>3?.5:.22,{type:"square",vol:.13,at:i*.18,lp:2500}));tone(262,1.1,{type:"triangle",vol:.25,at:.0})},
+ lose(){[392,370,349,330].forEach((f,i)=>tone(f,.5,{type:"sawtooth",vol:.14,at:i*.38,slide:i==3?-60:-8,lp:1100}))},
+ c_burger(){for(let i=0;i<3;i++){noise(.09,{type:"lowpass",fc:900,vol:.45,at:i*.14});tone(180,.08,{type:"triangle",vol:.2,at:i*.14,slide:-60})}},
+ c_bigmac(){for(let i=0;i<5;i++){noise(.1,{type:"lowpass",fc:700,vol:.5,at:i*.13});tone(140,.09,{type:"triangle",vol:.25,at:i*.13,slide:-50})}tone(110,.3,{type:"sine",vol:.4,at:.75,slide:-40})},
+ c_disarm(){tone(2200,.5,{vol:.18,slide:-1800});tone(1500,.4,{vol:.12,at:.1,slide:-1200});for(let i=0;i<4;i++)tone(2800-i*300,.12,{vol:.1,at:.1+i*.07});noise(.3,{fc:6000,type:"highpass",vol:.12})},
+ c_thief(){[392,415,392,330,349].forEach((f,i)=>tone(f,.07,{type:"triangle",vol:.28,at:i*.11}));noise(.15,{fc:5000,type:"highpass",vol:.1,at:.55})},
+ c_wanted(){noise(.18,{fc:3000,type:"highpass",vol:.25});noise(.09,{type:"lowpass",fc:700,vol:.5,at:.25});tone(110,.15,{vol:.5,at:.25,slide:-40})},
+ c_phantom(){tone(440,.9,{vol:.2,slide:140,att:.2});tone(445,.9,{vol:.15,slide:120,att:.2});for(let i=0;i<8;i++)tone(660+i%2*60,.08,{vol:.04,at:i*.1})},
+ c_wizard(){[523,659,784,988,1175,1568].forEach((f,i)=>tone(f,.25,{type:"triangle",vol:.15,at:i*.07}));noise(.5,{fc:7000,type:"highpass",vol:.06,at:.2})},
+ c_eggplant(){noise(.25,{type:"lowpass",fc:500,vol:.7,att:.002});tone(220,.25,{vol:.5,slide:-170,att:.002});tone(80,.2,{vol:.5,at:.1})},
+ c_fortune(){for(let i=0;i<9;i++)tone(1800+Math.random()*1800,.18,{type:"triangle",vol:.13,at:i*.055})},
+ c_tornado(){noise(1.1,{fc:300,slide:1500,q:6,vol:.4,att:.3});noise(.9,{fc:1800,slide:-1300,q:6,vol:.25,at:.35,att:.2});tone(180,1.2,{type:"sawtooth",vol:.08,slide:200,lp:600})},
+ c_jail(){[520,780,1170,1560].forEach((f,i)=>tone(f,.9,{vol:.16-i*.025,att:.002}));noise(.06,{fc:4000,type:"highpass",vol:.3});tone(70,.2,{vol:.5,slide:-20})},
+ c_law(){for(let i=0;i<2;i++){tone(320,.12,{type:"triangle",vol:.5,slide:-150,at:i*.22,att:.002});noise(.07,{type:"lowpass",fc:1500,vol:.5,at:i*.22,att:.002})}}
+};
+function sfx(n){
+ if(SND.mode<1||window.FAST)return;const c=sndInit();if(!c||!SFX[n])return;
+ const now=performance.now();if(now-(SND.last[n]||0)<45)return;SND.last[n]=now;
+ try{SFX[n]()}catch(e){}
+}
+function fx(n){emit({t:"snd",n});sfx(n)}
+function flySfx(a,b,o){const n=a.id==="deckpile"?"draw":b.id==="discpile"?"discard":"swish";setTimeout(()=>sfx(n),o.delay||0)}
+function bangSfx(t){
+ if(t.includes("噠"))sfx("gatling");else if(t.includes("砰"))sfx("shot");else if(t.includes("啊嘶"))sfx("death");else if(t.includes("輪到你"))sfx("ding");
+}
+/* ---------- 背景音樂：西部牛仔風。大廳／選單＝悠閒口哨小調；遊戲中＝緊張的決鬥奔馳曲 ---------- */
+const BGM={iv:0,next:0,step:0,track:"menu"};
+function lead(f,dur,at,B,vol=.15){          // 口哨／口琴音色：三角波＋顫音
+ const c=SND.ctx,t=c.currentTime+at;
+ const o=c.createOscillator(),g=c.createGain(),l=c.createOscillator(),lg=c.createGain();
+ o.type="triangle";o.frequency.value=f;l.frequency.value=5.2;lg.gain.value=f*.011;l.connect(lg);lg.connect(o.frequency);
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.07);g.gain.setValueAtTime(vol,t+dur*.65);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+ o.connect(g);g.connect(B);o.start(t);l.start(t);o.stop(t+dur+.05);l.stop(t+dur+.05);
+}
+function twang(f,dur,at,B,vol=.18,lp=2400){   // 電吉他／斑鳩琴的彈撥：鋸齒波＋音高下彎＋低通
+ const c=SND.ctx,t=c.currentTime+at;
+ const o=c.createOscillator(),g=c.createGain(),fl=c.createBiquadFilter();
+ o.type="sawtooth";o.frequency.setValueAtTime(f*1.03,t);o.frequency.exponentialRampToValueAtTime(f,t+.05);
+ fl.type="lowpass";fl.frequency.value=lp;
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+ o.connect(fl);fl.connect(g);g.connect(B);o.start(t);o.stop(t+dur+.05);
+}
+function bell(f,at,B,vol=.07){for(const [m,v] of [[1,1],[2.4,.5],[3.9,.3]])tone(f*m,2.2,{vol:vol*v,at,bus:B,att:.003})}
+/* 以下兩首皆為原創曲，參考「荒野大鏢客」那種西部電影配樂的氛圍（指彈吉他、口琴、小號、戰鼓），沒有使用任何現成旋律 */
+const UNIT={menu:60/112/4,game:60/144/4},BARSTEPS={menu:16,game:16};
+function pluck(f,at,B,vol=.17){tone(f,1.0,{type:"triangle",vol,at,bus:B,att:.005});tone(f*2,.35,{type:"sine",vol:vol*.25,at,bus:B,att:.003})}
+function brass(f,dur,at,B,vol=.16){               // 小號：鋸齒波＋明亮的起音（低通迅速打開）＋淡淡顫音
+ const c=SND.ctx,t=c.currentTime+at;
+ for(const [m,v] of [[1,1],[.5,.4]]){
+  const o=c.createOscillator(),g=c.createGain(),fl=c.createBiquadFilter(),l=c.createOscillator(),lg=c.createGain();
+  o.type="sawtooth";o.frequency.value=f*m;l.frequency.value=5.5;lg.gain.value=f*m*.006;l.connect(lg);lg.connect(o.frequency);
+  fl.type="lowpass";fl.frequency.setValueAtTime(500,t);fl.frequency.exponentialRampToValueAtTime(3200,t+.07);fl.frequency.exponentialRampToValueAtTime(1500,t+dur);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol*v,t+.04);g.gain.setValueAtTime(vol*v,t+dur*.8);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(fl);fl.connect(g);g.connect(B);o.start(t);l.start(t);o.stop(t+dur+.05);l.stop(t+dur+.05);
+ }
+}
+function drone(f,dur,at,B,vol=.07){               // 低沉顫音弦樂：製造緊張感
+ const c=SND.ctx,t=c.currentTime+at;
+ const o=c.createOscillator(),g=c.createGain(),fl=c.createBiquadFilter(),l=c.createOscillator(),lg=c.createGain();
+ o.type="sawtooth";o.frequency.value=f;fl.type="lowpass";fl.frequency.value=480;l.frequency.value=6.5;lg.gain.value=vol*.6;l.connect(lg);lg.connect(g.gain);
+ g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+.3);g.gain.setValueAtTime(vol,t+dur-.3);g.gain.linearRampToValueAtTime(.0001,t+dur);
+ o.connect(fl);fl.connect(g);g.connect(B);o.start(t);l.start(t);o.stop(t+dur+.05);l.stop(t+dur+.05);
+}
+const tom=(f,at,B,v)=>{tone(f,.28,{vol:v,at,bus:B,slide:-f*.45,att:.003});noise(.06,{type:"lowpass",fc:600,vol:v*.3,at,bus:B,att:.002})};
+const snare=(at,B,v)=>{noise(.13,{fc:1900,q:.8,vol:v,at,bus:B,att:.002});tone(190,.08,{vol:v*.5,at,bus:B,slide:-60,att:.002})};
+/* ── 遊戲外：輕快休閒的西部小調，16 小節（A 段＋B 段），指彈＋口琴＋沙鈴節奏 */
+const MC={Am:{b:110,f:164.8,c:[164.8,220,261.6,329.6]},F:{b:87.3,f:130.8,c:[130.8,174.6,220,261.6]},C:{b:130.8,f:196,c:[196,261.6,329.6,392]},G:{b:98,f:146.8,c:[146.8,196,246.9,293.7]},Em:{b:82.4,f:123.5,c:[123.5,164.8,196,246.9]}};
+const MPROG=["C","G","Am","F","C","G","F","G", "Am","F","C","G","Am","Em","F","G"];
+const MMEL=[
+ [[0,659,4],[4,784,2],[6,659,2],[8,587,4],[12,523,4]],[[0,587,4],[4,494,4],[8,587,2],[10,659,2],[12,587,4]],[[0,523,4],[4,659,4],[8,698,2],[10,659,2],[12,523,4]],[[0,440,4],[4,523,4],[8,698,6],[14,659,2]],
+ [[0,784,4],[4,659,2],[6,784,2],[8,880,4],[12,784,4]],[[0,740,4],[4,784,4],[8,587,4],[12,494,4]],[[0,523,2],[2,587,2],[4,523,4],[8,440,4],[12,523,4]],[[0,587,8],[8,494,4],[12,587,4]],
+ [[0,880,4],[4,784,2],[6,659,2],[8,523,4],[12,659,4]],[[0,698,4],[4,880,4],[8,784,4],[12,698,4]],[[0,784,2],[2,880,2],[4,1047,4],[8,880,4],[12,784,4]],[[0,587,4],[4,740,4],[8,784,8]],
+ [[0,659,4],[4,880,4],[8,784,2],[10,659,2],[12,523,4]],[[0,494,4],[4,659,4],[8,784,4],[12,740,4]],[[0,698,4],[4,784,4],[8,880,4],[12,1047,4]],[[0,988,6],[6,880,2],[8,784,4],[12,587,4]]];
+const PAT=[[0,1,2,3,4,3,2,1],[0,2,1,3,4,2,3,1]];
+function stepMenu(bar,s,at,B){
+ const ch=MC[MPROG[bar]],U=UNIT.menu,pat=PAT[bar%2];
+ if(s%2===0){const k=pat[s/2],n=k===0?ch.b:k===4?ch.f:ch.c[k];pluck(n,at,B,s===0?.2:.13)}
+ if(s===0)tone(ch.b*2,U*16,{type:"sine",vol:.07,at,bus:B,att:.6});
+ if(s===4||s===12)ch.c.slice(0,3).forEach((f,i)=>twang(f,.14,at+i*.012,B,.05,1500));            // 反拍刷弦（boom-chick）
+ if(s%2===1)noise(.035,{type:"highpass",fc:7000,vol:s%4===3?.04:.025,at,bus:B,att:.002});          // 沙鈴
+ if(s===6||s===14)noise(.05,{fc:1100,q:4,vol:.05,at,bus:B,att:.002});                              // 馬蹄木塊聲
+ for(const [st,f,d] of MMEL[bar])if(st===s)lead(f,d*U*.95,at,B,.14);
+}
+/* ── 遊戲中：熱血緊張，戰鼓＋奔馳吉他＋嘹亮小號（E 弗里幾亞色彩） */
+const GC={Em:{r:82.4,c:[164.8,196,246.9,329.6]},F:{r:87.3,c:[174.6,220,261.6,349.2]},D:{r:73.4,c:[146.8,220,293.7,370]},G:{r:98,c:[196,246.9,293.7,392]},B:{r:123.5,c:[246.9,311.1,370,493.9]}};
+const GPROG=["Em","F","Em","D","Em","F","G","B"];
+const GMEL=[[[0,659,4],[4,698,2],[6,659,2],[8,587,4],[12,659,4]],[[0,784,6],[6,740,2],[8,659,8]],[[0,698,4],[4,784,2],[6,880,2],[8,784,4],[12,698,4]],[[0,740,6],[6,659,2],[8,587,8]],
+ [[0,659,4],[4,784,4],[8,988,4],[12,880,4]],[[0,1047,6],[6,988,2],[8,880,4],[12,784,4]],[[0,880,4],[4,784,4],[8,740,4],[12,784,4]],[[0,988,8],[8,932,4],[12,988,4]]];
+function stepGame(bar,s,at,B){
+ const ch=GC[GPROG[bar]],U=UNIT.game;
+ if(s===0)drone(ch.r*2,U*16,at,B);
+ if(s%2===0)tone(ch.r,.2,{type:"triangle",vol:s===0?.5:.3,at,bus:B,att:.006});          // 驅動的八分音符貝斯
+ if(s%2===0)twang(ch.r*2,.09,at,B,.1,1800);                                           // 悶音奔馳
+ if(s%4===0){ch.c.slice(0,3).forEach((f,i)=>twang(f,.28,at+i*.014,B,.07,2600))}         // 每拍刷弦
+ if(s===0||s===6||s===10)tom(s===0?90:s===6?125:105,at,B,s===0?.7:.45);
+ if(s===4||s===12)snare(at,B,.32);
+ if(bar%4===3&&s>=12)snare(at,B,.18+(s-12)*.07);                                       // 每 4 小節前的小鼓滾奏，越來越急
+ if(s%2===1)noise(.04,{type:"highpass",fc:7500,vol:.035,at,bus:B,att:.002});
+ if(s===0&&(bar===0||bar===4))noise(1.3,{type:"highpass",fc:5000,vol:.2,at,bus:B,att:.003});
+ for(const [st,f,d] of GMEL[bar])if(st===s)brass(f,d*U*.95,at,B,.15);
+}
+function bgmApply(){const c=SND.ctx;if(!c)return;SND.menuBus.gain.setTargetAtTime(BGM.track==="menu"?1:0,c.currentTime,.25);SND.gameBus.gain.setTargetAtTime(BGM.track==="game"?1:0,c.currentTime,.25)}
+function bgmTrack(n){if(BGM.track===n)return;BGM.track=n;BGM.step=0;if(SND.ctx){BGM.next=SND.ctx.currentTime+.25;bgmApply()}}
+function bgmStart(){clearInterval(BGM.iv);BGM.next=SND.ctx.currentTime+.1;BGM.step=0;bgmApply();BGM.iv=setInterval(bgmTick,120)}
+function bgmTick(){
+ const c=SND.ctx;if(!c||SND.mode<2||document.hidden){if(c)BGM.next=Math.max(BGM.next,c.currentTime+.05);return}
+ const tr=BGM.track,u=UNIT[tr],n=BARSTEPS[tr];
+ while(BGM.next<c.currentTime+.35){
+  const bar=Math.floor(BGM.step/n)%(tr==="menu"?16:8),s=BGM.step%n,at=BGM.next-c.currentTime;
+  (tr==="menu"?stepMenu:stepGame)(bar,s,at,tr==="menu"?SND.menuBus:SND.gameBus);
+  BGM.next+=u;BGM.step++;
+ }
+}
+function sndMode(m){
+ SND.mode=m;LS.set("dg_snd",String(m));
+ $("#sndBtn").textContent=["🔇","🔉","🔊"][m];
+ if(SND.bgmBus)SND.bgmBus.gain.setTargetAtTime(m>=2?.5:0,SND.ctx.currentTime,.1);
+}
+setTimeout(()=>{
+ const v=LS.get("dg_snd");SND.mode=v==null?2:+v;$("#sndBtn").textContent=["🔇","🔉","🔊"][SND.mode];
+ $("#sndBtn").onclick=()=>{sndInit();sndMode((SND.mode+2)%3);sfx("pop")};
+ document.addEventListener("pointerdown",e=>{sndInit();if(e.target.closest&&e.target.closest("button"))sfx("click")},true);
+ document.addEventListener("visibilitychange",()=>{if(SND.ctx)document.hidden?SND.ctx.suspend():SND.ctx.resume()});
+},0);
 
 /* ---------- 開局設定 ---------- */
 const NAMES=["玩家1","玩家2","玩家3","玩家4","玩家5"];
@@ -793,7 +991,7 @@ const escH=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;
 const rr=p=>FB.ref(DB,"rooms/"+room.code+(p?"/"+p:""));
 
 function showScreen(n){
- screen=n;
+ screen=n;bgmTrack(n==='game'?'game':'menu');
  for(const s of ["home","lobby","setup","game"])$("#"+s).hidden=s!==n;
  $("#restartBtn").hidden=!(n==="game"||n==="lobby");
  $("#restartBtn").textContent=room?"🚪 離開房間":"🚪 離開";
@@ -845,7 +1043,7 @@ function emit(o){if(!NET.host)return;const n=++NET.ev;FB.set(rr("ev/"+String(n).
 const specOf=e=>!e?null:e.id==="hand"?"p:"+viewer:e.id==="deckpile"?"deck":e.id==="discpile"?"disc":/^pl\d+$/.test(e.id)?"p:"+e.id.slice(2):null;
 function emitFly(from,to,o){const a=specOf(from),b=specOf(to);if(!a||!b)return;
  const ty=o.img?Object.keys(T).find(k=>T[k].img===o.img):null;
- emit({t:"fly",a,b,f:o.face?1:0,ty:ty||null,l:o.label||null,d:o.delay||0})}
+ emit({t:"fly",a,b,f:o.face?1:0,ty:ty||null,l:o.label||null,em:o.emoji||null,d:o.delay||0})}
 function pubSoon(){if(!NET.host||NET.pt)return;NET.pt=setTimeout(()=>{NET.pt=0;pubNow()},100)}
 function pubNow(){
  if(!NET.host||!G)return;
@@ -937,8 +1135,9 @@ function onEvRaw(key,e){
 }
 const elOf=s=>{if(s==="deck")return $("#deckpile");if(s==="disc")return $("#discpile");const i=+s.slice(2);return viewer===i?$("#hand"):document.getElementById("pl"+i)};
 function playEv(e){
- if(e.t==="fly")fly(elOf(e.a),elOf(e.b),{face:!!e.f,img:e.ty?T[e.ty].img:undefined,label:e.l||undefined,delay:e.d||0});
+ if(e.t==="fly")fly(elOf(e.a),elOf(e.b),{face:!!e.f,img:e.ty?T[e.ty].img:undefined,label:e.l||undefined,emoji:e.em||undefined,delay:e.d||0});
  else if(e.t==="coin")coinAnim(e.why,e.heads);
+ else if(e.t==="snd")sfx(e.n);
  else if(e.t==="bang"){if(e.to==null||e.to===viewer)showBang(e.text)}
  else if(e.t==="hit"){const el=document.getElementById("pl"+e.i);if(el)el.classList.add("hit")}
 }
@@ -946,11 +1145,11 @@ function playEv(e){
 /* ---------- 結局 ---------- */
 function winnerUI(wi,isHost){
  if(window.FAST)return;
- const w=G.players[wi],mine=wi===viewer;
+ const w=G.players[wi],mine=wi===viewer;sfx(!mine&&viewer!==null?"lose":"win");
  const o=overlay(`<h1 style="margin:6px">🏆</h1>${!mine&&viewer!==null?`<h2 style="color:var(--red);margin:4px">😵 你輸了</h2>`:""}<h2>${mine?"你贏了！全鎮最後的憨包就是你！":`${escH(w.name)} 獲勝！`}</h2><p>${mine?"YEE-HAW！":"其他人都躺平啦～"}</p>
- <p>${isHost?'<button class="red again">🔄 回到房間再來一局</button>':'<span class="tag">等待房主回到房間…</span>'} <button class="alt look">看看戰場</button></p>`);
+ <p>${isHost?'<button class="red again">🔄 再來一局</button>':'<span class="tag">等待房主再來一局…</span>'} <button class="alt look">看看戰場</button></p>`);
  o.querySelector(".look").onclick=()=>o.remove();
- const ag=o.querySelector(".again");if(ag)ag.onclick=()=>{o.remove();backToLobby()};
+ const ag=o.querySelector(".again");if(ag)ag.onclick=async()=>{o.remove();await backToLobby();hostStart()};
 }
 async function backToLobby(){
  NET.host=false;
@@ -1118,7 +1317,7 @@ showScreen("home");
 /* 重新整理後自動回到原房間 */
 (async()=>{const c=LS.get("dg_room");if(!c||!hasConfig())return;
  try{homeMsg("重新連回房間…");await joinRoom(c,nick(),true);homeMsg("")}catch(e){LS.del("dg_room");room=null;homeMsg("");showScreen("home")}})();
-window.__dg={get G(){return G},play,T,NET,cli,lobby,get room(){return room},me};
+window.__dg={get G(){return G},BGM,SFX,SND,sfx,play,T,NET,cli,lobby,get room(){return room},me};
 
 /* ======================================================================
  Realtime Database 規則範例（貼到 Firebase 主控台 → Realtime Database → 規則）
