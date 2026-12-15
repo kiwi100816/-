@@ -233,6 +233,7 @@ main{position:relative;z-index:1}
 .poster::before,.poster::after{top:4%!important}.poster::before{left:12%!important}.poster::after{right:10%!important}
 main{height:var(--appH,100dvh)!important}.overlay>.panel{max-height:calc(var(--appH,100dvh) - var(--st) - env(safe-area-inset-bottom,0px) - 40px)!important}
 #conn{display:none!important}
+.card.off{filter:none!important;opacity:1!important}.card.off img{filter:grayscale(1) brightness(1.05) contrast(.85)}
 </style>
 </head>
 <body>
@@ -241,12 +242,12 @@ main{height:var(--appH,100dvh)!important}.overlay>.panel{max-height:calc(var(--a
 <div id="home" class="panel screen">
   <div class="poster"><div class="pimg"></div></div>
   <h2 style="font-size:17px">歡迎來到全鎮最笨的決鬥場</h2>
-  <div id="cfgwarn" class="warn" hidden>⚠️ 尚未設定 Firebase：請打開 HTML 原始碼，在最上方的 <b>FIREBASE_CONFIG</b> 填入你的專案設定。線上功能暫時無法使用，但仍可玩「單機練習」。</div>
+  <div id="cfgwarn" class="warn" hidden>⚠️ 尚未設定 Firebase：請打開 HTML 原始碼，在最上方的 <b>FIREBASE_CONFIG</b> 填入你的專案設定。線上功能暫時無法使用，但仍可玩「單機模式」。</div>
   <div class="row"><label>暱稱 <input id="nick" maxlength="8" size="10" placeholder="你的名字"></label></div>
   <div class="row"><button class="red" id="mkroom">🏠 建立房間</button></div>
   <div class="row"><input id="roomcode" maxlength="6" size="8" placeholder="房號" autocapitalize="characters"> <button id="joinroom">🚪 加入房間</button></div>
   <div id="homemsg"></div>
-  <div class="row"><button class="alt" id="solo">🎮 單機練習（本機／電腦）</button></div>
+  <div class="row"><button class="alt" id="solo">🎮 單機模式</button></div>
 </div>
 <div id="lobby" class="panel screen" hidden>
   <h2>房號 <span id="rcode"></span></h2>
@@ -324,7 +325,7 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[
 const alive=()=>G.players.filter(p=>p.alive);
 const others=p=>alive().filter(q=>q!==p);
 const duel=()=>G.start===2||(G.duelRule&&alive().length===2);
-const NOBAN=["pistol","dodge"];
+const NOBAN=["pistol","dodge","law"];
 const banned=k=>!NOBAN.includes(k)&&G.law&&G.law.active&&G.law.type===k;
 const usable=c=>!c.locked&&!banned(c.type);
 const nm=c=>T[c.type].n;
@@ -446,7 +447,7 @@ async function play(p,card){
  if(NEEDS.includes(k)){t=await choosePlayer(p,targets(p,k),`「${T[k].n}」要用在誰身上？`);if(!t)return false}
  if(k==="phantom"||k==="law"){
   if(p.ai)choice=k==="phantom"?["dodge","dodge","gatling","pistol"][rnd(4)]:["gatling","disarm","gold","silver","thief","jail"][rnd(6)];
-  else{const r=await Pk(p,k==="phantom"?"大喊一張牌名！":"法典要禁哪一種牌？（普通手槍、閃躲不可禁）",allTypes(k==="law"?NOBAN:[]));if(!r)return false;choice=r[0]}
+  else{const r=await Pk(p,k==="phantom"?"大喊一張牌名！":"法典要禁哪一種牌？（普通手槍、閃躲、法典不可禁）",allTypes(k==="law"?NOBAN:[]));if(!r)return false;choice=r[0]}
  }
  if(k==="wizard"){
   if(p.ai)choice=[...G.discard].sort((a,b)=>VALUE[b.type]-VALUE[a.type])[0];
@@ -704,7 +705,7 @@ function showHelp(){
  <h3>⚔️ 2 人規則</h3><p>每回合出牌上限 1 張；可以用 2 張任意手牌當 1 張「閃躲」。</p>
  <h3>📌 本版細節</h3><ul>
  <li>剛裝好的槍要到下個回合才能開。</li>
- <li>法典：指定一種牌，<b>直到下一張法典打出前</b>，所指定的卡牌都無法使用；<b>普通手槍與閃躲不能被禁</b>。新法典覆蓋舊的。</li>
+ <li>法典：指定一種牌，<b>直到下一張法典打出前</b>，所指定的卡牌都無法使用；<b>普通手槍、閃躲與法典不能被禁</b>。新法典覆蓋舊的。</li>
  <li>大巫師撿回的牌，要到你下個回合才能用。</li>
  <li>監獄：每回合開始擲硬幣，正面出獄並正常進行，反面整回合跳過。</li>
  <li>茄子：下一位存活玩家跳過一個回合。</li>
@@ -714,7 +715,8 @@ function showHelp(){
  o.querySelector(".close").onclick=()=>o.remove();o.querySelector(".tut").onclick=()=>{o.remove();showTutorial()};
 }
 $("#helpFab").onclick=showHelp;
-$("#restartBtn").onclick=()=>{const online=!!room;
+$("#restartBtn").onclick=async()=>{if(gameOver()){if(room.host)await backToLobby();else toLobbyLocal();return}
+ const online=!!room;
  const o=overlay(`<h3>要離開${online?"房間":"遊戲"}嗎？</h3><p>${online?(room.host?"你是房主，離開會解散整個房間。":"你的座位會空出來。"):"目前的牌局會結束，回到開始畫面。"}</p><p><button class="red leave">離開</button> <button class="alt stay">繼續玩</button></p>`);
  o.querySelector(".stay").onclick=()=>o.remove();
  o.querySelector(".leave").onclick=()=>{if(online)leaveRoom();else{try{location.reload()}catch(e){location.href=location.href}}}};
@@ -748,7 +750,7 @@ function tutPages(canPlay){return [
  {t:"🃏 卡牌一覽",h:grp("🔫 槍（第③階段裝彈用）",["pistol","silver","gold","gatling"])+grp("⚔️ 攻擊／妨礙（第②階段打出）",["disarm","thief","wanted","phantom","jail","eggplant","tornado"])+grp("🍔 補給",["burger","bigmac","fortune","wizard"])+grp("🛡️ 防守（被射時用）",["dodge"])+grp("📜 特殊",["law"])},
  {t:"⚙️ 幾個小提醒",h:`<ul class="steps2">
   <li><b>2 人對戰</b>：每回合只能出 1 張牌，而且可以用「任意 2 張牌」當 1 張閃躲。</li>
-  <li><b>法典</b>：指定一種牌，直到下一張法典打出前，所指定的卡牌都無法使用。<b>手槍和閃躲不能被禁。</b></li>
+  <li><b>法典</b>：指定一種牌，直到下一張法典打出前，所指定的卡牌都無法使用。<b>手槍、閃躲和法典不能被禁。</b></li>
   <li><b>監獄</b>：被關的人每回合開始擲硬幣，正面出獄，反面整回合跳過。</li>
   <li><b>茄子</b>：下一位玩家跳過 1 回合（不能疊加）。</li>
   <li><b>金手槍</b>不怕繳械；<b>銀手槍</b>被繳械時擲硬幣，正面無效。</li>
@@ -1028,8 +1030,11 @@ function showScreen(n){
  screen=n;bgmTrack(n==='game'?'game':'menu');
  for(const s of ["home","lobby","setup","game"])$("#"+s).hidden=s!==n;
  $("#restartBtn").hidden=!(n==="game"||n==="lobby");
- $("#restartBtn").textContent=room?"🚪 離開房間":"🚪 離開";
+ updLeaveBtn();
 }
+const gameOver=()=>!!room&&screen==="game"&&((G&&G.winner!=null)||(cli.pub&&cli.pub.winner!=null));
+function updLeaveBtn(){const t=gameOver()?"🏠 回到大廳":room?"🚪 離開房間":"🚪 離開";const b=$("#restartBtn");if(b.textContent!==t)b.textContent=t}
+setInterval(updLeaveBtn,400);
 function updConn(){const c=$("#conn");if(!FB){c.hidden=true;return}c.hidden=false;c.textContent=conn?"🟢 已連線":"🔴 連線中斷";c.className="tag "+(conn?"ok":"off")}
 
 /* ---------- 引擎 ↔ 玩家 的提問轉接 ---------- */
@@ -1068,7 +1073,7 @@ function remoteAsk(p,kind,payload,wait,fb,dec,timeout=120000){
   setWait(p,wait);$("#prompt").textContent=`⏳ 等待 ${p.name} ${wait||PH[phase]||"操作"}…`;
   if(NET.pt){clearTimeout(NET.pt);NET.pt=0}pubNow();
   FB.set(rr("req/"+p.uid),clean({id,kind,...payload}));
-  tm=setTimeout(()=>pd.finish(fb,true),timeout);
+  const arm=()=>{tm=setTimeout(()=>{if(p.off)arm();else pd.finish(fb,true)},timeout)};arm();
  });
 }
 
@@ -1096,9 +1101,7 @@ function netTick(){
  for(const p of G.players){if(!p.remote)continue;
   const on=!!lobby.online[p.uid];
   if(!on){if(!p.off){p.off=true;ch=true}if(!p.offSince)p.offSince=now;
-   if(now-p.offSince>10000){
-    if(!p.auto&&p.alive){p.auto=true;p.autoWhy="off";p.ai=true;log(`📴 ${p.name} 斷線了，由電腦暫代`);ch=true}
-    const pd=NET.pend[p.uid];if(pd)pd.finish(pd.fb,true)}}
+  }
   else{if(p.off){p.off=false;ch=true}p.offSince=0;
    if(p.auto&&p.autoWhy==="off"){p.auto=false;p.ai=false;p.autoWhy=null;log(`🔙 ${p.name} 回來了`);ch=true}}}
  if(ch){render();pubSoon()}
