@@ -274,6 +274,56 @@ main{height:var(--appH,100dvh)!important}.overlay>.panel{max-height:calc(var(--a
 </main>
 <script type="module">
 /* ======================================================================
+   ⏱ 背景／熄屏：時間補算、牌局存檔與還原
+   ====================================================================== */
+function saveGame(p,cfg){
+ if(!G||G.online||G.tut||G.winner!=null||!cfg||cfg.tut||cfg.online)return;
+ try{
+  const ser=x=>JSON.parse(JSON.stringify(x,(k,v)=>v&&typeof v==="object"&&v!==x&&G.players.includes(v)?{__p:v.i}:v));
+  LS.set("dg_save",JSON.stringify({v:1,t:Date.now(),uid,cur:p.i,
+   cfg:{seats:cfg.seats.map(s=>({name:s.name,ai:!!s.ai})),chain:cfg.chain,duel:cfg.duel,speed:cfg.speed,first:-1},
+   G:{start:G.start,chain:G.chain,duelRule:G.duelRule,speed:G.speed,total:G.total,deck:G.deck,discard:G.discard,logs:G.logs.slice(-60),
+    law:G.law?{type:G.law.type,active:!!G.law.active,owner:G.law.owner?G.law.owner.i:-1,card:G.law.card||null}:null},
+   players:G.players.map(ser)}))
+ }catch(e){}
+}
+function restoreG(snap,cfg){
+ const ps=snap.players.map(x=>({...x}));
+ ps.forEach(p=>{for(const k of Object.keys(p)){const v=p[k];if(v&&typeof v==="object"&&"__p" in v)p[k]=ps[v.__p]}});
+ uid=Math.max(uid,snap.uid||0);
+ const g=snap.G;
+ const law=g.law?{type:g.law.type,active:g.law.active,owner:ps[g.law.owner]||null,card:g.law.card}:null;
+ const G2={players:ps,deck:g.deck,discard:g.discard,law,cur:null,start:g.start,chain:g.chain,duelRule:g.duelRule,speed:g.speed,total:g.total,online:false,logs:g.logs||[],wait:null,winner:null,tut:false};
+ G2.humans=ps.filter(p=>!p.ai).length;
+ viewer=G2.humans===1?ps.find(p=>!p.ai).i:null;RC.hand=null;
+ return G2;
+}
+function tryResume(){
+ if(LS.get("dg_room")||G)return;
+ let snap;try{snap=JSON.parse(LS.get("dg_save")||"null")}catch(e){snap=null}
+ if(!snap||snap.v!==1||!snap.players||Date.now()-snap.t>12*3600*1000){LS.del("dg_save");return}
+ try{start({...snap.cfg,online:false},snap)}catch(e){LS.del("dg_save")}
+}
+/* 離開前景：記下時間；回到前景：結算「真實經過時間」讓電腦快轉到最新狀態 */
+function goHidden(){if(!CU.hiddenAt){CU.hiddenAt=Date.now();CU.vUsed=0}
+ /* 離開畫面（切視窗／熄屏）時，已開著的「知道了」通知自動確認，不讓牌局卡住 */
+ document.querySelectorAll(".overlay").forEach(o=>{const b=[...o.querySelectorAll("button")];if(b.length===1&&b[0].textContent.trim()==="知道了")b[0].click()})}
+function goVisible(){
+ if(!CU.hiddenAt)return;
+ const el=Date.now()-CU.hiddenAt,used=CU.vUsed;CU.hiddenAt=0;CU.vUsed=0;
+ const client=!!room&&!room.host;
+ if(client||CU.hp===0){CU.budget=Math.min(Math.max(0,el-(client?0:used)),1800000);CU.exp=Date.now()+(client?4000:120000)}
+ else CU.budget=0;
+}
+document.addEventListener("visibilitychange",()=>document.hidden?goHidden():goVisible());
+window.addEventListener("pagehide",goHidden);
+window.addEventListener("pageshow",()=>{if(!document.hidden)goVisible()});
+window.addEventListener("focus",()=>{if(!document.hidden)goVisible()});
+document.addEventListener("freeze",goHidden);
+document.addEventListener("resume",()=>{if(!document.hidden)goVisible()});
+setTimeout(tryResume,80);
+
+/* ======================================================================
    ★★★ 請在這裡填入你的 Firebase 設定（Firebase 主控台 → 專案設定 → 一般 → 你的應用程式 → SDK 設定與配置）★★★
    需要：Realtime Database（建立後會有 databaseURL）＋ Authentication 啟用「匿名」登入。
    Realtime Database 規則範例請見檔案最下方註解。
@@ -319,7 +369,14 @@ const GUNS=Object.keys(T).filter(k=>T[k].gun);
 
 /* ---------- 狀態 ---------- */
 let G,viewer=null,phase=0,handClick=null,uid=0;
-const sleep=ms=>new Promise(r=>setTimeout(r,window.FAST?0:ms));
+/* ---- 真實時間補算：頁面在背景／熄屏時，電腦回合依「真實經過時間」快轉 ---- */
+const CU={hiddenAt:0,vUsed:0,budget:0,exp:0,hp:0};   // hiddenAt 離開時刻；vUsed 背景中已模擬的時間；budget 回前景後可快轉的時間；hp 等待真人操作的數量
+const quick=()=>!!(window.FAST||CU.hiddenAt||(CU.budget>0&&Date.now()<CU.exp));
+const sleep=ms=>new Promise(r=>{
+ if(window.FAST)return void setTimeout(r,0);
+ if(CU.hiddenAt){const el=Date.now()-CU.hiddenAt;CU.vUsed+=ms;return void setTimeout(r,Math.max(0,CU.vUsed-el))}   // 背景：不超前真實時間
+ if(CU.budget>0&&Date.now()<CU.exp){CU.budget-=ms;return void setTimeout(r,0)}                                     // 回前景：快轉
+ CU.budget=0;setTimeout(r,ms)});
 const rnd=n=>Math.floor(Math.random()*n);
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 const alive=()=>G.players.filter(p=>p.alive);
@@ -332,7 +389,7 @@ const nm=c=>T[c.type].n;
 const panelEl=p=>document.getElementById("pl"+p.i);
 const handEl=p=>viewer===p.i?$("#hand"):panelEl(p);
 function fly(from,to,o={}){
- if(window.FAST||!from||!to)return;
+ if(quick()||!from||!to)return;
  if(NET.host)emitFly(from,to,o);
  flySfx(from,to,o);
  const a=from.getBoundingClientRect(),b=to.getBoundingClientRect();
@@ -375,15 +432,15 @@ function fitHand(){const h=$("#hand");if(!h.clientWidth)return;const cs=[...h.ch
  const need=w*cs.length+gap*(cs.length-1);
  if(need>W){const ov=(need-W)/(cs.length-1);cs.forEach((c,i)=>{if(i)c.style.marginLeft=-ov+"px"})}}
 window.addEventListener("resize",()=>{if(G)fitHand()});
-function actions(text,btns){return new Promise(res=>{$("#prompt").textContent=text;const a=$("#actions");a.innerHTML="";
- const done=v=>{a.innerHTML="";handClick=null;res(v)};
+function actions(text,btns){return new Promise(res=>{CU.hp++;CU.budget=0;$("#prompt").textContent=text;const a=$("#actions");a.innerHTML="";
+ const done=v=>{CU.hp--;a.innerHTML="";handClick=null;res(v)};
  for(const b of btns){const e=document.createElement("button");e.textContent=b.label;e.className=b.cls||"";e.disabled=!!b.off;e.onclick=()=>done(b.value);a.append(e)}
  handClick=id=>done({card:id});})}
 function overlay(html,cls=""){const o=document.createElement("div");o.className="overlay "+cls;o.innerHTML=`<div class="panel">${html}</div>`;document.body.append(o);return o}
 /* 通用選擇視窗：回傳選到的 value 陣列；取消回傳 null */
-function pick(title,items,{n=1,cancel=true,ok="確定"}={}){return new Promise(res=>{
+function pick(title,items,{n=1,cancel=true,ok="確定"}={}){return new Promise(res=>{CU.hp++;CU.budget=0;
  const o=overlay(`<h3>${title}</h3><div class="cards"></div><p></p>`),pn=o.firstElementChild,box=o.querySelector(".cards"),foot=o.querySelector("p"),sel=new Set();
- const done=v=>{o.remove();res(v)};
+ const done=v=>{CU.hp--;o.remove();res(v)};
  const okb=document.createElement("button");okb.textContent=ok;okb.disabled=n>0;okb.onclick=()=>done([...sel].map(i=>items[i].value));
  items.forEach((it,i)=>{const w=document.createElement("div");w.innerHTML=it.card?cardHTML(it.card):`<button class="alt">${it.label}</button>`;const e=w.firstElementChild;
   e.onclick=()=>{if(it.off)return;if(sel.has(i)){sel.delete(i);e.classList.remove("sel")}else{if(n===1){sel.clear();box.querySelectorAll(".sel").forEach(x=>x.classList.remove("sel"))}if(sel.size<n){sel.add(i);e.classList.add("sel")}}okb.disabled=sel.size!==n};
@@ -391,11 +448,11 @@ function pick(title,items,{n=1,cancel=true,ok="確定"}={}){return new Promise(r
  foot.className="foot";pn.classList.add("pickpanel");if(items.some(it=>it.card)){box.classList.add("cardgrid");pn.classList.add("cardpick")}foot.append(okb);
  if(cancel){const c=document.createElement("button");c.textContent="取消";c.className="alt";c.style.marginLeft="10px";c.onclick=()=>done(null);foot.append(c)}
 })}
-const notice=(title,html="")=>new Promise(res=>{sfx("pop");const o=overlay(`<h3>${title}</h3>${html}<p><button>知道了</button></p>`);o.querySelector("p button").onclick=()=>{o.remove();res()}});
+const notice=(title,html="")=>new Promise(res=>{if(CU.hiddenAt)return res();CU.hp++;CU.budget=0;sfx("pop");const o=overlay(`<h3>${title}</h3>${html}<p><button>知道了</button></p>`);o.querySelector("p button").onclick=()=>{CU.hp--;o.remove();res()}});
 /* 本地多人：換手遮罩 */
 async function seeAs(p){
  if(p.ai||(G&&G.online))return;
- if(G.humans>1&&viewer!==p.i){viewer=null;render();await new Promise(res=>{const o=overlay(`<h2>📱 請把裝置交給 ${p.name}</h2><p>其他憨包不准偷看！</p><button>我是 ${p.name}</button>`,"solid");o.querySelector("button").onclick=()=>{o.remove();res()}})}
+ if(G.humans>1&&viewer!==p.i){viewer=null;render();CU.hp++;CU.budget=0;await new Promise(res=>{const o=overlay(`<h2>📱 請把裝置交給 ${p.name}</h2><p>其他憨包不准偷看！</p><button>我是 ${p.name}</button>`,"solid");o.querySelector("button").onclick=()=>{o.remove();res()}});CU.hp--}
  viewer=p.i;render();
 }
 async function coinAnim(why,heads){
@@ -597,7 +654,7 @@ async function playPhase(p){
  }
 }
 async function turn(p){
- G.cur=p;phase=0;
+ G.cur=p;phase=0;if(!p.ai)CU.budget=0;
  p.hand.forEach(c=>c.locked=false);
  if(!p.ai)await seeAs(p);else if(G.humans>1&&!G.online)viewer=null;
  render();$("#prompt").textContent=`輪到 ${p.name}`;if(!p.ai){const t=G.humans===1||G.online?"🤠 輪到你了！":`🤠 輪到 ${p.name}！`;bang(t,p);toast(t)}log(`—— ${p.name} 的回合 ——`);if(p.ai){toast(`輪到 ${p.name}`);await sleep(1000)}
@@ -625,24 +682,29 @@ function restartSolo(cfg){
  $("#log").innerHTML="";$("#actions").innerHTML="";$("#coach").hidden=true;handClick=null;
  start(cfg);
 }
-async function start(cfg){
- const deck=[];for(const k in T)for(let i=0;i<T[k].c;i++)deck.push({id:++uid,type:k,locked:false});
- G={players:cfg.seats.map((s,i)=>({i,name:s.name,ai:s.ai,bot:s.ai,uid:s.uid||null,remote:!!s.remote,alive:true,hand:[],gun:null,jail:null,skip:0})),deck:shuffle(deck),discard:[],law:null,cur:null,
+async function start(cfg,snap){
+ CU.hp=0;CU.budget=0;
+ const deck=[];if(!snap)for(const k in T)for(let i=0;i<T[k].c;i++)deck.push({id:++uid,type:k,locked:false});
+ G=snap?restoreG(snap,cfg):{players:cfg.seats.map((s,i)=>({i,name:s.name,ai:s.ai,bot:s.ai,uid:s.uid||null,remote:!!s.remote,alive:true,hand:[],gun:null,jail:null,skip:0})),deck:shuffle(deck),discard:[],law:null,cur:null,
   start:cfg.seats.length,chain:cfg.chain,duelRule:cfg.duel,speed:cfg.speed,total:deck.length,online:!!cfg.online,logs:[],wait:null,winner:null,tut:!!cfg.tut};if(cfg.rig)cfg.rig(G.deck);if(cfg.tut)coachStart();
  G.humans=G.players.filter(p=>!p.ai).length;
  viewer=cfg.online?cfg.viewer:(G.humans===1?G.players.find(p=>!p.ai).i:null);RC.hand=null;
  showScreen("game");
- render();$("#prompt").textContent="🃏 發牌中……";log("🃏 發牌中……");
+ render();
+ let p;
+ if(snap){p=G.players[snap.cur];$("#log").innerHTML=G.logs.slice().reverse().map(t=>`<div${t.startsWith("—— ")?' class="turnline"':""}>${escH(t)}</div>`).join("");log("▶️ 已還原上次的牌局");CU.budget=Math.min(Math.max(0,Date.now()-snap.t),1800000);CU.exp=Date.now()+120000}
+ else{$("#prompt").textContent="🃏 發牌中……";log("🃏 發牌中……");
  const N=G.players.length;
  for(let k=0;k<5;k++)G.players.forEach((p,i)=>draw(p,1,(k*N+i)*70));
  await sleep(5*N*70+700);render();
- let p=G.players[cfg.first<0?rnd(G.players.length):cfg.first];
+ p=G.players[cfg.first<0?rnd(G.players.length):cfg.first]}
  let turns=0;
  while(alive().length>1&&turns++<2000){
+  saveGame(p,cfg);
   await turn(p);
   p=nextAlive(p);
  }
- phase=0;G.cur=null;render();
+ phase=0;G.cur=null;render();LS.del("dg_save");
  const w=alive()[0];$("#prompt").textContent=`🏆 ${w.name} 獲勝！`;log(`🏆 ${w.name} 是全鎮最後的憨包！`);bang("🏆 YEE-HAW!");
  if(G.online){G.winner=w.i;G.wait=null;if(NET.pt){clearTimeout(NET.pt);NET.pt=0}pubNow();winnerUI(w.i,true);return G}
   if(!window.FAST){const me=!w.ai&&(G.humans===1||w.i===viewer);sfx(G.humans===1&&!me?"lose":"win");
@@ -719,7 +781,7 @@ $("#restartBtn").onclick=async()=>{if(gameOver()){if(room.host)await backToLobby
  const online=!!room;
  const o=overlay(`<h3>要離開${online?"房間":"遊戲"}嗎？</h3><p>${online?(room.host?"你是房主，離開會解散整個房間。":"你的座位會空出來。"):"目前的牌局會結束，回到開始畫面。"}</p><p><button class="red leave">離開</button> <button class="alt stay">繼續玩</button></p>`);
  o.querySelector(".stay").onclick=()=>o.remove();
- o.querySelector(".leave").onclick=()=>{if(online)leaveRoom();else{try{location.reload()}catch(e){location.href=location.href}}}};
+ o.querySelector(".leave").onclick=()=>{if(online)leaveRoom();else{LS.del("dg_save");try{location.reload()}catch(e){location.href=location.href}}}};
 
 /* ======================================================================
    🎓 新手教學：① 圖文教學頁  ② 有教練提示的練習局（固定起手牌、對手是 2 個 AI）
@@ -886,7 +948,7 @@ const SFX={
  c_law(){for(let i=0;i<2;i++){tone(320,.12,{type:"triangle",vol:.5,slide:-150,at:i*.22,att:.002});noise(.07,{type:"lowpass",fc:1500,vol:.5,at:i*.22,att:.002})}}
 };
 function sfx(n){
- if(SND.mode<1||window.FAST)return;const c=sndInit();if(!c||!SFX[n])return;
+ if(SND.mode<1||quick())return;const c=sndInit();if(!c||!SFX[n])return;
  const now=performance.now();if(now-(SND.last[n]||0)<45)return;SND.last[n]=now;
  try{SFX[n]()}catch(e){}
 }
@@ -1063,9 +1125,9 @@ async function Nt(p,title,html=""){
 }
 function remoteAsk(p,kind,payload,wait,fb,dec,timeout=120000){
  return new Promise(res=>{
-  const id=++NET.rid;let done=false,tm;
+  const id=++NET.rid;let done=false,tm;CU.hp++;CU.budget=0;
   const pd={id,fb,dec,finish(v,auto){
-   if(done)return;done=true;clearTimeout(tm);if(NET.pend[p.uid]===pd)delete NET.pend[p.uid];
+   if(done)return;done=true;CU.hp--;clearTimeout(tm);if(NET.pend[p.uid]===pd)delete NET.pend[p.uid];
    FB.remove(rr("req/"+p.uid));
    if(auto&&!p.auto){p.auto=true;p.autoWhy=p.autoWhy||"afk";p.ai=true;log(`💤 ${p.name} 沒有回應，改由電腦暫代`)}
    setWait(null);$("#prompt").textContent=G&&G.cur?`輪到 ${G.cur.name}`:"";res(v)}};
